@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Record Expense - FinTrack Pro{% endblock %}
+{% block page_title %}New Expense Entry{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 720px;">
+    <div class="mb-4">
+        <a href="{{ url_for('expenses.index') }}" class="text-muted small d-inline-flex align-items-center gap-1 mb-2">
+            <i class="fa-solid fa-arrow-left"></i> Back to Expenses
+        </a>
+        <h4 class="fw-bold mb-1">Add New Expense</h4>
+        <p class="text-muted small mb-0">Record an outflow transaction into the database</p>
+    </div>
+
+    <div class="card-custom p-4">
+        <form method="POST" action="{{ url_for('expenses.add') }}">
+            <!-- Expense Title -->
+            <div class="mb-3">
+                <label for="title" class="form-label small fw-semibold">Expense Title <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent text-muted"><i class="fa-solid fa-tag"></i></span>
+                    <input type="text" class="form-control" id="title" name="title" value="{{ title or '' }}" placeholder="e.g. Grocery Shopping, Metro Ticket, Book Purchase" required autofocus>
+                </div>
+            </div>
+
+            <!-- Amount and Category Row -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label for="amount" class="form-label small fw-semibold">Amount ({{ user_currency }}) <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent text-muted">{{ user_currency }}</span>
+                        <input type="number" step="0.01" min="0.01" class="form-control" id="amount" name="amount" value="{{ amount or '' }}" placeholder="0.00" required>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="category_id" class="form-label small fw-semibold">Category <span class="text-danger">*</span></label>
+                    <select class="form-select" id="category_id" name="category_id" required>
+                        <option value="" disabled selected>Select Category</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if category_id == cat.id %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Date and Payment Method Row -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label for="date" class="form-label small fw-semibold">Transaction Date <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent text-muted"><i class="fa-regular fa-calendar"></i></span>
+                        <input type="date" class="form-control" id="date" name="date" value="{{ date }}" required>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="payment_method" class="form-label small fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                    <select class="form-select" id="payment_method" name="payment_method" required>
+                        {% for pm in payment_methods %}
+                            <option value="{{ pm }}" {% if payment_method == pm %}selected{% endif %}>{{ pm }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Description / Notes -->
+            <div class="mb-4">
+                <label for="description" class="form-label small fw-semibold">Description / Notes <span class="text-muted fw-normal">(Optional)</span></label>
+                <textarea class="form-control" id="description" name="description" rows="3" placeholder="Add specific notes, receipt reference, or vendor details...">{{ description or '' }}</textarea>
+            </div>
+
+            <!-- Buttons -->
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{{ url_for('expenses.index') }}" class="btn btn-outline-custom">Cancel</a>
+                <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                    <i class="fa-solid fa-check me-1"></i> Save Expense
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

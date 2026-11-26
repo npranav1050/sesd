@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Income - Personal Expense and Budget Tracker{% endblock %}
+{% block page_title %}Income Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Row -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Income & Earnings</h4>
+            <p class="text-muted small mb-0">Record and track your salaries, freelance gigs, investments, and inflows</p>
+        </div>
+        <a href="{{ url_for('income.add') }}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Income Record</span>
+        </a>
+    </div>
+
+    <!-- Search & Filter Card -->
+    <div class="card-custom p-3 mb-4">
+        <form method="GET" action="{{ url_for('income.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Search source or notes...">
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <select name="category_id" class="form-select form-select-sm">
+                    <option value="">All Income Sources</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <select name="payment_method" class="form-select form-select-sm">
+                    <option value="">All Payment Methods</option>
+                    {% for pm in payment_methods %}
+                        <option value="{{ pm }}" {% if payment_method == pm %}selected{% endif %}>{{ pm }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <input type="date" class="form-control form-control-sm" name="start_date" value="{{ start_date }}" placeholder="Start Date">
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control form-control-sm" name="end_date" value="{{ end_date }}" placeholder="End Date">
+            </div>
+
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100" title="Apply Filter">
+                    <i class="fa-solid fa-filter"></i>
+                </button>
+                <a href="{{ url_for('income.index') }}" class="btn btn-sm btn-outline-custom" title="Reset Filters">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            </div>
+        </form>
+
+        {% if search or selected_category or start_date or end_date or payment_method %}
+            <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small text-muted">
+                <div>
+                    Active filters found <strong>{{ pagination.total }}</strong> matching records
+                </div>
+                <div class="fw-semibold text-success">
+                    Filtered Total: {{ total_filtered_amount|currency }}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Income Table Card -->
+    <div class="card-custom">
+        <div class="table-responsive">
+            <table class="table table-custom mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Income Source & Notes</th>
+                        <th>Category</th>
+                        <th>Deposit Method</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-center" style="width: 110px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if incomes %}
+                        {% for income in incomes %}
+                            <tr>
+                                <td class="text-muted text-nowrap small">
+                                    <i class="fa-regular fa-calendar me-1"></i>
+                                    {{ income.date|format_date }}
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-primary-emphasis">{{ income.source_title }}</div>
+                                    {% if income.description %}
+                                        <div class="text-muted small text-truncate" style="max-width: 250px;">
+                                            {{ income.description }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if income.category %}
+                                        <span class="badge" style="background-color: {{ income.category.color }}18; color: {{ income.category.color }};">
+                                            <i class="fa-solid {{ income.category.icon }} me-1"></i>
+                                            {{ income.category.name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Uncategorized</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-secondary border small">
+                                        {{ income.payment_method }}
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold text-success text-nowrap">
+                                    +{{ income.amount|currency }}
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="{{ url_for('income.edit', income_id=income.id) }}" class="btn btn-sm btn-outline-custom p-1 px-2" title="Edit Income">
+                                            <i class="fa-solid fa-pen-to-square text-primary"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-custom p-1 px-2" data-bs-toggle="modal" data-bs-target="#deleteIncomeModal{{ income.id }}" title="Delete Income">
+                                            <i class="fa-solid fa-trash-can text-danger"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Delete Confirmation Modal -->
+                                    <div class="modal fade" id="deleteIncomeModal{{ income.id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered modal-sm">
+                                            <div class="modal-content card-custom">
+                                                <div class="modal-body text-center p-4">
+                                                    <div class="text-danger fs-1 mb-2">
+                                                        <i class="fa-solid fa-circle-exclamation"></i>
+                                                    </div>
+                                                    <h5 class="fw-bold mb-1">Delete Income?</h5>
+                                                    <p class="text-muted small mb-3">
+                                                        Are you sure you want to delete <strong>"{{ income.source_title }}"</strong> ({{ income.amount|currency }})? This action cannot be undone.
+                                                    </p>
+                                                    <form method="POST" action="{{ url_for('income.delete', income_id=income.id) }}" class="d-flex gap-2 justify-content-center">
+                                                        <button type="button" class="btn btn-sm btn-outline-custom flex-grow-1" data-bs-dismiss="modal">Cancel</button>
+                                                        <button type="submit" class="btn btn-sm btn-danger flex-grow-1">Delete</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="fa-solid fa-hand-holding-dollar fs-2 mb-2 d-block opacity-50"></i>
+                                No income records found matching your query.<br>
+                                <a href="{{ url_for('income.add') }}" class="btn btn-sm btn-primary mt-2">
+                                    <i class="fa-solid fa-plus me-1"></i> Add Income Record
+                                </a>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        {% if pagination.pages > 1 %}
+            <div class="p-3 border-top d-flex justify-content-between align-items-center">
+                <span class="small text-muted">
+                    Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} items)
+                </span>
+                <nav aria-label="Income Pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('income.index', page=pagination.prev_num, search=search, category_id=selected_category, start_date=start_date, end_date=end_date, payment_method=payment_method) }}">Previous</a>
+                        </li>
+                        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                            {% if p %}
+                                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('income.index', page=p, search=search, category_id=selected_category, start_date=start_date, end_date=end_date, payment_method=payment_method) }}">{{ p }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link">…</span></li>
+                            {% endif %}
+                        {% endfor %}
+                        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('income.index', page=pagination.next_num, search=search, category_id=selected_category, start_date=start_date, end_date=end_date, payment_method=payment_method) }}">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

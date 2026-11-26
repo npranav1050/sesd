@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}Categories - Personal Expense and Budget Tracker{% endblock %}
+{% block page_title %}Category Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Row -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Categories & Classifications</h4>
+            <p class="text-muted small mb-0">Organize your expenses and income into default or custom financial categories</p>
+        </div>
+
+        <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+            <i class="fa-solid fa-plus"></i>
+            <span>Create Custom Category</span>
+        </button>
+    </div>
+
+    <!-- Category Tabs -->
+    <ul class="nav nav-pills mb-4" id="categoryTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active px-4 fw-semibold" id="expense-tab" data-bs-toggle="pill" data-bs-target="#expense-cats" type="button" role="tab">
+                <i class="fa-solid fa-receipt me-2"></i> Expense Categories
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4 fw-semibold" id="income-tab" data-bs-toggle="pill" data-bs-target="#income-cats" type="button" role="tab">
+                <i class="fa-solid fa-hand-holding-dollar me-2"></i> Income Categories
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="categoryTabsContent">
+        <!-- ================= EXPENSE CATEGORIES ================= -->
+        <div class="tab-pane fade show active" id="expense-cats" role="tabpanel">
+            <!-- Custom Categories Section -->
+            {% if custom_expense_cats %}
+                <h6 class="fw-bold text-uppercase text-secondary small mb-3">Your Custom Expense Categories</h6>
+                <div class="row g-3 mb-4">
+                    {% for cat in custom_expense_cats %}
+                        <div class="col-sm-6 col-md-4 col-xl-3">
+                            <div class="card-custom p-3 d-flex flex-column justify-content-between h-100">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                         style="width: 40px; height: 40px; background-color: {{ cat.color }}20; color: {{ cat.color }};">
+                                        <i class="fa-solid {{ cat.icon }} fs-6"></i>
+                                    </div>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-custom p-1 px-2" data-bs-toggle="modal" data-bs-target="#editModal{{ cat.id }}" title="Edit">
+                                            <i class="fa-solid fa-pen-to-square text-primary"></i>
+                                        </button>
+                                        <form method="POST" action="{{ url_for('categories.delete', category_id=cat.id) }}" onsubmit="return confirm('Delete this custom category?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-custom p-1 px-2 text-danger" title="Delete">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold mb-1">{{ cat.name }}</h6>
+                                    <span class="badge bg-primary-subtle text-primary small">Custom</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Edit Modal for Custom Category -->
+                        <div class="modal fade" id="editModal{{ cat.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content card-custom">
+                                    <div class="modal-header border-bottom">
+                                        <h5 class="modal-title fw-bold">Edit Custom Category</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('categories.edit', category_id=cat.id) }}">
+                                        <div class="modal-body p-4">
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Category Name</label>
+                                                <input type="text" class="form-control" name="name" value="{{ cat.name }}" required>
+                                            </div>
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-semibold">Color Accent</label>
+                                                    <input type="color" class="form-control form-control-color w-100" name="color" value="{{ cat.color }}">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-semibold">Icon</label>
+                                                    <select class="form-select" name="icon">
+                                                        {% for ic in icon_options %}
+                                                            <option value="{{ ic }}" {% if cat.icon == ic %}selected{% endif %}>{{ ic }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer border-top">
+                                            <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-primary fw-semibold px-4">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Default System Expense Categories -->
+            <h6 class="fw-bold text-uppercase text-secondary small mb-3">Standard System Expense Categories</h6>
+            <div class="row g-3">
+                {% for cat in default_expense_cats %}
+                    <div class="col-sm-6 col-md-4 col-xl-3">
+                        <div class="card-custom p-3 h-100">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                     style="width: 42px; height: 42px; background-color: {{ cat.color }}20; color: {{ cat.color }};">
+                                    <i class="fa-solid {{ cat.icon }} fs-5"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="fw-bold mb-0">{{ cat.name }}</h6>
+                                    <span class="badge bg-light text-secondary border small">Default</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ================= INCOME CATEGORIES ================= -->
+        <div class="tab-pane fade" id="income-cats" role="tabpanel">
+            {% if custom_income_cats %}
+                <h6 class="fw-bold text-uppercase text-secondary small mb-3">Your Custom Income Categories</h6>
+                <div class="row g-3 mb-4">
+                    {% for cat in custom_income_cats %}
+                        <div class="col-sm-6 col-md-4 col-xl-3">
+                            <div class="card-custom p-3 d-flex flex-column justify-content-between h-100">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                         style="width: 40px; height: 40px; background-color: {{ cat.color }}20; color: {{ cat.color }};">
+                                        <i class="fa-solid {{ cat.icon }} fs-6"></i>
+                                    </div>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-custom p-1 px-2" data-bs-toggle="modal" data-bs-target="#editModal{{ cat.id }}" title="Edit">
+                                            <i class="fa-solid fa-pen-to-square text-primary"></i>
+                                        </button>
+                                        <form method="POST" action="{{ url_for('categories.delete', category_id=cat.id) }}" onsubmit="return confirm('Delete this custom category?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-custom p-1 px-2 text-danger" title="Delete">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold mb-1">{{ cat.name }}</h6>
+                                    <span class="badge bg-success-subtle text-success small">Custom</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Edit Modal -->
+                        <div class="modal fade" id="editModal{{ cat.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content card-custom">
+                                    <div class="modal-header border-bottom">
+                                        <h5 class="modal-title fw-bold">Edit Custom Income Category</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('categories.edit', category_id=cat.id) }}">
+                                        <div class="modal-body p-4">
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Category Name</label>
+                                                <input type="text" class="form-control" name="name" value="{{ cat.name }}" required>
+                                            </div>
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-semibold">Color Accent</label>
+                                                    <input type="color" class="form-control form-control-color w-100" name="color" value="{{ cat.color }}">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-semibold">Icon</label>
+                                                    <select class="form-select" name="icon">
+                                                        {% for ic in icon_options %}
+                                                            <option value="{{ ic }}" {% if cat.icon == ic %}selected{% endif %}>{{ ic }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer border-top">
+                                            <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-primary fw-semibold px-4">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <h6 class="fw-bold text-uppercase text-secondary small mb-3">Standard System Income Categories</h6>
+            <div class="row g-3">
+                {% for cat in default_income_cats %}
+                    <div class="col-sm-6 col-md-4 col-xl-3">
+                        <div class="card-custom p-3 h-100">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                     style="width: 42px; height: 42px; background-color: {{ cat.color }}20; color: {{ cat.color }};">
+                                    <i class="fa-solid {{ cat.icon }} fs-5"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="fw-bold mb-0">{{ cat.name }}</h6>
+                                    <span class="badge bg-light text-secondary border small">Default</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= CREATE CUSTOM CATEGORY MODAL ================= -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content card-custom">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Create Custom Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('categories.add') }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="cat_name" class="form-label small fw-semibold">Category Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="cat_name" name="name" placeholder="e.g. Gym & Fitness, Gaming, Pet Care" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Category Type</label>
+                        <div class="d-flex gap-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="type" id="typeExp" value="expense" checked>
+                                <label class="form-check-label small" for="typeExp">Expense Category</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="type" id="typeInc" value="income">
+                                <label class="form-check-label small" for="typeInc">Income Category</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="cat_color" class="form-label small fw-semibold">Color Accent</label>
+                            <input type="color" class="form-control form-control-color w-100" id="cat_color" name="color" value="#4f46e5">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cat_icon" class="form-label small fw-semibold">Select Icon</label>
+                            <select class="form-select" id="cat_icon" name="icon">
+                                {% for ic in icon_options %}
+                                    <option value="{{ ic }}">{{ ic }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">Create Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

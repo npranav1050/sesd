@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets - Personal Expense and Budget Tracker{% endblock %}
+{% block page_title %}Monthly Budget Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Row -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Budget Planning & Control</h4>
+            <p class="text-muted small mb-0">Set spending limits, monitor consumption, and receive threshold alerts for <span class="fw-semibold text-primary">{{ month_name }}</span></p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Month Selector -->
+            <form method="GET" action="{{ url_for('budgets.index') }}" class="d-flex align-items-center gap-1">
+                <select name="month" class="form-select form-select-sm" onchange="this.form.submit()">
+                    {% for m in range(1, 13) %}
+                        <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>
+                            {% if m == 1 %}Jan{% elif m == 2 %}Feb{% elif m == 3 %}Mar
+                            {% elif m == 4 %}Apr{% elif m == 5 %}May{% elif m == 6 %}Jun
+                            {% elif m == 7 %}Jul{% elif m == 8 %}Aug{% elif m == 9 %}Sep
+                            {% elif m == 10 %}Oct{% elif m == 11 %}Nov{% elif m == 12 %}Dec{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <select name="year" class="form-select form-select-sm" onchange="this.form.submit()">
+                    {% for y in range(selected_year - 2, selected_year + 3) %}
+                        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <!-- Set Budget Modal Trigger Button -->
+            <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 text-nowrap" data-bs-toggle="modal" data-bs-target="#setBudgetModal">
+                <i class="fa-solid fa-plus"></i> Set Budget Target
+            </button>
+        </div>
+    </div>
+
+    <!-- Active Warnings Banner -->
+    {% if overall_status == 'danger' %}
+        <div class="alert alert-danger border-0 shadow-sm d-flex align-items-center gap-3 mb-4 py-3" role="alert">
+            <div class="fs-2"><i class="fa-solid fa-circle-exclamation text-danger"></i></div>
+            <div class="flex-grow-1">
+                <div class="fw-bold">Overall Monthly Budget Exceeded!</div>
+                <div class="small">You have spent <strong>{{ overall_spent|currency }}</strong>, which is <strong>{{ overall_pct }}%</strong> of your overall monthly limit ({{ overall_budget|currency }}). You are over budget by {{ (overall_spent - overall_budget)|currency }}.</div>
+            </div>
+        </div>
+    {% elif overall_status == 'warning' %}
+        <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center gap-3 mb-4 py-3" role="alert">
+            <div class="fs-2"><i class="fa-solid fa-triangle-exclamation text-warning"></i></div>
+            <div class="flex-grow-1">
+                <div class="fw-bold">Warning: Approaching Monthly Budget Limit (80% Reached)</div>
+                <div class="small">You have consumed <strong>{{ overall_pct }}%</strong> of your monthly budget. You only have <strong>{{ overall_remaining|currency }}</strong> remaining before exceeding your limit.</div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- ================= OVERALL MONTHLY BUDGET HERO CARD ================= -->
+    <div class="card-custom p-4 mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-4 border-end-lg">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon icon-tint-primary" style="width: 54px; height: 54px; font-size: 1.5rem;">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div>
+                        <span class="text-uppercase text-secondary fw-semibold small">Overall Monthly Target</span>
+                        <div class="fs-3 fw-bold">{{ overall_budget|currency }}</div>
+                        <span class="badge {% if overall_status == 'danger' %}bg-danger{% elif overall_status == 'warning' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                            {{ overall_pct }}% Consumed
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="small text-muted">Spent so far: </span>
+                        <span class="fw-bold text-danger">{{ overall_spent|currency }}</span>
+                    </div>
+                    <div>
+                        <span class="small text-muted">Remaining: </span>
+                        <span class="fw-bold {% if overall_remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ overall_remaining|currency }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="progress progress-custom" style="height: 12px;">
+                    <div class="progress-bar progress-bar-custom {% if overall_status == 'danger' %}bg-danger{% elif overall_status == 'warning' %}bg-warning{% else %}bg-primary{% endif %}"
+                         role="progressbar"
+                         style="width: {{ [overall_pct, 100]|min }}%;"
+                         aria-valuenow="{{ overall_pct }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
+                    <span>0%</span>
+                    <span class="text-warning fw-semibold">80% Warning Limit</span>
+                    <span>100% Exceeded</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CATEGORY BUDGETS GRID ================= -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Category-Specific Budgets</h5>
+        <span class="small text-muted">{{ category_budget_details|length }} category target(s) configured</span>
+    </div>
+
+    <div class="row g-3">
+        {% if category_budget_details %}
+            {% for item in category_budget_details %}
+                <div class="col-md-6 col-xl-4">
+                    <div class="card-custom h-100 p-3 position-relative">
+                        <!-- Top Row: Category Info & Menu -->
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                     style="width: 36px; height: 36px; background-color: {{ item.category.color }}20; color: {{ item.category.color }};">
+                                    <i class="fa-solid {{ item.category.icon }}"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold mb-0">{{ item.category.name }}</h6>
+                                    <span class="small text-muted">Budget: {{ item.amount|currency }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <form method="POST" action="{{ url_for('budgets.delete', budget_id=item.budget_id) }}" onsubmit="return confirm('Remove this category budget?');">
+                                <button type="submit" class="btn btn-sm btn-outline-custom p-1 px-2 text-danger" title="Delete Budget">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Spent & Remaining -->
+                        <div class="d-flex justify-content-between align-items-center my-2">
+                            <span class="small text-muted">Spent: <strong class="text-danger">{{ item.spent|currency }}</strong></span>
+                            <span class="small text-muted">Left: <strong class="{% if item.remaining < 0 %}text-danger{% else %}text-success{% endif %}">{{ item.remaining|currency }}</strong></span>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="progress progress-custom mb-2" style="height: 8px;">
+                            <div class="progress-bar progress-bar-custom {% if item.status == 'danger' %}bg-danger{% elif item.status == 'warning' %}bg-warning{% else %}{% endif %}"
+                                 role="progressbar"
+                                 style="width: {{ [item.percentage, 100]|min }}%; {% if item.status == 'normal' %}background-color: {{ item.category.color }};{% endif %}"
+                                 aria-valuenow="{{ item.percentage }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+
+                        <!-- Status Badge -->
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small fw-semibold {% if item.status == 'danger' %}text-danger{% elif item.status == 'warning' %}text-warning{% else %}text-muted{% endif %}">
+                                {{ item.percentage }}% used
+                            </span>
+                            {% if item.status == 'danger' %}
+                                <span class="badge bg-danger small"><i class="fa-solid fa-circle-exclamation me-1"></i>Exceeded</span>
+                            {% elif item.status == 'warning' %}
+                                <span class="badge bg-warning text-dark small"><i class="fa-solid fa-triangle-exclamation me-1"></i>>= 80% Warning</span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success small"><i class="fa-solid fa-check me-1"></i>On Track</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="card-custom text-center py-5 text-muted">
+                    <i class="fa-solid fa-wallet fs-2 mb-2 d-block opacity-50"></i>
+                    No category budgets configured for this month.<br>
+                    <span class="small">Assign spending targets to specific categories like Food, Utilities, or Shopping to prevent overspending.</span><br>
+                    <button type="button" class="btn btn-sm btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#setBudgetModal">
+                        <i class="fa-solid fa-plus me-1"></i> Set Category Budget
+                    </button>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ================= SET / UPDATE BUDGET MODAL ================= -->
+<div class="modal fade" id="setBudgetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content card-custom">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Set Spending Budget</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('budgets.set_budget') }}">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="month" value="{{ selected_month }}">
+                    <input type="hidden" name="year" value="{{ selected_year }}">
+
+                    <!-- Budget Scope -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Budget Type</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="budget_type" id="typeOverall" value="overall" checked onchange="toggleCategorySelect(false)">
+                                <label class="form-check-label small" for="typeOverall">
+                                    Overall Monthly Budget
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="budget_type" id="typeCategory" value="category" onchange="toggleCategorySelect(true)">
+                                <label class="form-check-label small" for="typeCategory">
+                                    Category Budget
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category Selector (hidden when overall is selected) -->
+                    <div class="mb-3 d-none" id="categorySelectDiv">
+                        <label for="category_id" class="form-label small fw-semibold">Expense Category</label>
+                        <select class="form-select" id="category_id" name="category_id">
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Target Month Display -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Applied Period</label>
+                        <div class="form-control bg-light small">{{ month_name }}</div>
+                    </div>
+
+                    <!-- Budget Amount -->
+                    <div class="mb-3">
+                        <label for="budget_amount" class="form-label small fw-semibold">Budget Limit ({{ user_currency }}) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent text-muted">{{ user_currency }}</span>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="budget_amount" name="amount" placeholder="e.g. 500.00" required>
+                        </div>
+                        <div class="form-text small">Warnings trigger automatically at 80% consumption.</div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">Save Budget</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleCategorySelect(show) {
+    const div = document.getElementById('categorySelectDiv');
+    if (show) {
+        div.classList.remove('d-none');
+    } else {
+        div.classList.add('d-none');
+    }
+}
+</script>
+{% endblock %}

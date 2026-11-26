@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Personal Expense and Budget Tracker{% endblock %}
+{% block page_title %}Financial Reports & Statements{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Row -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Financial Statements & Reports</h4>
+            <p class="text-muted small mb-0">Period: <span class="fw-semibold text-primary">{{ start_date }}</span> to <span class="fw-semibold text-primary">{{ end_date }}</span> ({{ days_count }} days)</p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Export CSV Button -->
+            <a href="{{ url_for('reports.export_csv', start_date=start_date, end_date=end_date, type='all') }}" class="btn btn-sm btn-outline-custom d-inline-flex align-items-center gap-2">
+                <i class="fa-solid fa-file-csv text-success fs-6"></i>
+                <span>Export CSV Report</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar Card -->
+    <div class="card-custom p-3 mb-4">
+        <form method="GET" action="{{ url_for('reports.index') }}" class="row g-2 align-items-center">
+            <!-- Quick Periods -->
+            <div class="col-md-3">
+                <div class="btn-group btn-group-sm w-100" role="group">
+                    <a href="{{ url_for('reports.index', report_type='daily') }}" class="btn {% if report_type == 'daily' %}btn-primary{% else %}btn-outline-custom{% endif %}">Daily</a>
+                    <a href="{{ url_for('reports.index', report_type='weekly') }}" class="btn {% if report_type == 'weekly' %}btn-primary{% else %}btn-outline-custom{% endif %}">Weekly</a>
+                    <a href="{{ url_for('reports.index', report_type='monthly') }}" class="btn {% if report_type == 'monthly' %}btn-primary{% else %}btn-outline-custom{% endif %}">Monthly</a>
+                </div>
+            </div>
+
+            <!-- Custom Date Range -->
+            <input type="hidden" name="report_type" value="custom">
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent text-muted small">From</span>
+                    <input type="date" class="form-control" name="start_date" value="{{ start_date }}" required>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent text-muted small">To</span>
+                    <input type="date" class="form-control" name="end_date" value="{{ end_date }}" required>
+                </div>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1">
+                    <i class="fa-solid fa-filter me-1"></i> Generate Report
+                </button>
+                <a href="{{ url_for('reports.index') }}" class="btn btn-sm btn-outline-custom" title="Reset Period">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- ================= 4 FINANCIAL STATS SUMMARY CARDS ================= -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card-custom stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Period Income</span>
+                    <div class="stat-icon icon-tint-success">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                </div>
+                <div class="stat-value text-success">{{ total_income|currency }}</div>
+                <div class="stat-footer">
+                    <span>Total deposits in selected range</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card-custom stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Period Expenses</span>
+                    <div class="stat-icon icon-tint-danger">
+                        <i class="fa-solid fa-arrow-trend-down"></i>
+                    </div>
+                </div>
+                <div class="stat-value text-danger">{{ total_expenses|currency }}</div>
+                <div class="stat-footer">
+                    <span>Total debits in selected range</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card-custom stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Net Balance</span>
+                    <div class="stat-icon {% if net_balance >= 0 %}icon-tint-primary{% else %}icon-tint-danger{% endif %}">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                </div>
+                <div class="stat-value {% if net_balance >= 0 %}text-primary{% else %}text-danger{% endif %}">
+                    {{ net_balance|currency }}
+                </div>
+                <div class="stat-footer">
+                    <span>Savings Rate: <strong class="ms-1">{{ savings_rate }}%</strong></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card-custom stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Daily Average Spend</span>
+                    <div class="stat-icon icon-tint-warning">
+                        <i class="fa-solid fa-calculator"></i>
+                    </div>
+                </div>
+                <div class="stat-value text-warning">{{ daily_avg_spend|currency }}</div>
+                <div class="stat-footer">
+                    <span>Highest Single: {{ highest_expense|currency }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CATEGORY & PAYMENT BREAKDOWNS ================= -->
+    <div class="row g-4 mb-4">
+        <!-- Category Breakdown -->
+        <div class="col-lg-7">
+            <div class="card-custom h-100">
+                <div class="card-header-clean">
+                    <h5 class="card-title-clean">Category-Wise Spending Breakdown</h5>
+                    <span class="badge bg-light text-secondary border small">{{ category_reports|length }} Categories</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-custom mb-0">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th class="text-center">Count</th>
+                                <th class="text-end">Total Amount</th>
+                                <th class="text-end" style="width: 140px;">Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if category_reports %}
+                                {% for cat in category_reports %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                                     style="width: 28px; height: 28px; background-color: {{ cat.color }}20; color: {{ cat.color }};">
+                                                    <i class="fa-solid {{ cat.icon }}" style="font-size: 0.8rem;"></i>
+                                                </div>
+                                                <span class="fw-semibold small">{{ cat.name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-center text-muted small">{{ cat.count }} tx</td>
+                                        <td class="text-end fw-bold text-danger">{{ cat.total|currency }}</td>
+                                        <td class="text-end">
+                                            <div class="d-flex align-items-center justify-content-end gap-2">
+                                                <div class="progress progress-custom flex-grow-1" style="height: 6px; width: 60px;">
+                                                    <div class="progress-bar progress-bar-custom" style="width: {{ cat.percentage }}%; background-color: {{ cat.color }};"></div>
+                                                </div>
+                                                <span class="small text-muted fw-semibold" style="width: 40px;">{{ cat.percentage }}%</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">No spending in this period.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Method Breakdown -->
+        <div class="col-lg-5">
+            <div class="card-custom h-100">
+                <div class="card-header-clean">
+                    <h5 class="card-title-clean">Payment Method Breakdown</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-custom mb-0">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th class="text-center">Tx Count</th>
+                                <th class="text-end">Total Spend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if payment_breakdown %}
+                                {% for pm, cnt, total in payment_breakdown %}
+                                    <tr>
+                                        <td class="fw-semibold small">
+                                            <i class="fa-solid fa-credit-card text-muted me-2"></i>{{ pm }}
+                                        </td>
+                                        <td class="text-center text-muted small">{{ cnt }}</td>
+                                        <td class="text-end fw-bold text-danger">{{ total|currency }}</td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center py-4 text-muted">No transaction data available.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DETAILED TRANSACTION AUDIT LOG ================= -->
+    <div class="card-custom">
+        <div class="card-header-clean">
+            <h5 class="card-title-clean">Itemized Expense Transactions</h5>
+            <span class="text-muted small">{{ expenses|length }} entries</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-custom mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Title / Notes</th>
+                        <th>Category</th>
+                        <th>Payment Method</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if expenses %}
+                        {% for exp in expenses %}
+                            <tr>
+                                <td class="text-muted small text-nowrap">{{ exp.date|format_date }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ exp.title }}</div>
+                                    {% if exp.description %}
+                                        <div class="text-muted small">{{ exp.description }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge" style="background-color: {{ exp.category.color }}18; color: {{ exp.category.color }};">
+                                        <i class="fa-solid {{ exp.category.icon }} me-1"></i>{{ exp.category.name }}
+                                    </span>
+                                </td>
+                                <td class="small text-muted">{{ exp.payment_method }}</td>
+                                <td class="text-end fw-bold text-danger">-{{ exp.amount|currency }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No expenses recorded for this timeframe.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

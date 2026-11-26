@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}500 - Internal Server Error{% endblock %}
+{% block page_title %}System Error{% endblock %}
+
+{% block content %}
+<div class="container-fluid text-center py-5">
+    <div class="card-custom p-5 mx-auto" style="max-width: 540px;">
+        <div class="text-danger fs-1 mb-3">
+            <i class="fa-solid fa-server"></i>
+        </div>
+        <h2 class="fw-bold mb-2">500 - Internal Server Error</h2>
+        <p class="text-muted small mb-3">
+            An unexpected error occurred while processing your request. If this is a database connectivity issue, please verify that your MySQL server is running on port 3306.
+        </p>
+        <div class="alert alert-light border small text-start mb-4 p-3">
+            <strong>Troubleshooting tips:</strong>
+            <ul class="mb-0 ps-3 mt-1">
+                <li>Verify MySQL service is active (via XAMPP, WAMP, or Windows Services).</li>
+                <li>Verify credentials in <code>.env</code> match your MySQL user and password.</li>
+                <li>Ensure the database <code>personal_expense_tracker</code> has been created.</li>
+            </ul>
+        </div>
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary fw-semibold px-4">
+            <i class="fa-solid fa-rotate-right me-2"></i> Try Again
+        </a>
+    </div>
+</div>
+{% endblock %}

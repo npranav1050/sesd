@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - FinTrack Pro</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-wrapper">
+    <div class="auth-card">
+        <!-- Logo Header -->
+        <div class="text-center mb-4">
+            <div class="sidebar-brand-icon mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.4rem;">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+            <h4 class="fw-bold mb-1">Welcome Back</h4>
+            <p class="text-muted small">Sign in to your Personal Expense and Budget Tracker</p>
+        </div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show small py-2 px-3 mb-3 border-0" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close small p-2" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Form -->
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <div class="mb-3">
+                <label for="login_identifier" class="form-label small fw-semibold">Username or Email</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 text-muted">
+                        <i class="fa-solid fa-user"></i>
+                    </span>
+                    <input type="text" class="form-control border-start-0" id="login_identifier" name="login_identifier" value="{{ login_identifier or '' }}" placeholder="e.g. alex_cs or alex@student.edu" required autofocus>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label for="password" class="form-label small fw-semibold">Password</label>
+                </div>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 text-muted">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <input type="password" class="form-control border-start-0" id="password" name="password" placeholder="••••••••" required>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                    <label class="form-check-label small text-secondary" for="remember">
+                        Remember me for 7 days
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                Sign In to Dashboard <i class="fa-solid fa-arrow-right ms-2"></i>
+            </button>
+        </form>
+
+        <div class="text-center mt-4 pt-2 border-top">
+            <p class="small text-muted mb-2">New user or student evaluator?</p>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-outline-custom w-100 py-2">
+                Create a New Account
+            </a>
+        </div>
+
+        <div class="alert alert-light border mt-3 mb-0 p-2 text-center small text-muted">
+            <i class="fa-solid fa-circle-info text-primary me-1"></i> Quick Demo Account: <strong>alex_cs</strong> / <strong>Demo@123</strong>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

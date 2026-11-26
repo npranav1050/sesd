@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account - FinTrack Pro</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-wrapper">
+    <div class="auth-card" style="max-width: 500px;">
+        <!-- Logo Header -->
+        <div class="text-center mb-4">
+            <div class="sidebar-brand-icon mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.4rem;">
+                <i class="fa-solid fa-user-plus"></i>
+            </div>
+            <h4 class="fw-bold mb-1">Create Account</h4>
+            <p class="text-muted small">Start managing your personal expenses and budgets</p>
+        </div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show small py-2 px-3 mb-3 border-0" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close small p-2" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Form -->
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            <div class="row g-2 mb-3">
+                <div class="col-12">
+                    <label for="full_name" class="form-label small fw-semibold">Full Name</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa-solid fa-id-card"></i>
+                        </span>
+                        <input type="text" class="form-control border-start-0" id="full_name" name="full_name" value="{{ full_name or '' }}" placeholder="e.g. John Doe" required autofocus>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label for="username" class="form-label small fw-semibold">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa-solid fa-at"></i>
+                        </span>
+                        <input type="text" class="form-control border-start-0" id="username" name="username" value="{{ username or '' }}" placeholder="johndoe" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label for="currency" class="form-label small fw-semibold">Default Currency</label>
+                    <select class="form-select" id="currency" name="currency">
+                        <option value="$" {% if currency == '$' %}selected{% endif %}>$ (USD)</option>
+                        <option value="₹" {% if currency == '₹' %}selected{% endif %}>₹ (INR)</option>
+                        <option value="€" {% if currency == '€' %}selected{% endif %}>€ (EUR)</option>
+                        <option value="£" {% if currency == '£' %}selected{% endif %}>£ (GBP)</option>
+                        <option value="¥" {% if currency == '¥' %}selected{% endif %}>¥ (JPY)</option>
+                        <option value="C$" {% if currency == 'C$' %}selected{% endif %}>C$ (CAD)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label small fw-semibold">Email Address</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 text-muted">
+                        <i class="fa-solid fa-envelope"></i>
+                    </span>
+                    <input type="email" class="form-control border-start-0" id="email" name="email" value="{{ email or '' }}" placeholder="john@example.com" required>
+                </div>
+            </div>
+
+            <div class="row g-2 mb-4">
+                <div class="col-md-6">
+                    <label for="password" class="form-label small fw-semibold">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" class="form-control border-start-0" id="password" name="password" placeholder="Min. 6 chars" required minlength="6">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label for="confirm_password" class="form-label small fw-semibold">Confirm Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa-solid fa-shield-check"></i>
+                        </span>
+                        <input type="password" class="form-control border-start-0" id="confirm_password" name="confirm_password" placeholder="Match password" required minlength="6">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                Complete Registration <i class="fa-solid fa-arrow-right ms-2"></i>
+            </button>
+        </form>
+
+        <div class="text-center mt-4 pt-2 border-top">
+            <p class="small text-muted mb-0">Already registered?</p>
+            <a href="{{ url_for('auth.login') }}" class="fw-semibold text-primary small">
+                Sign in to your account
+            </a>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
